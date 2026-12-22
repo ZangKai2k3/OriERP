@@ -1,0 +1,148 @@
+TIỆM ÁO DÀI ORI
+Hướng dẫn triển khai
+
+1. Cài đặt cơ sở dữ liệu SQL Server 2022
+
+   Mở Database_OriERP.sql trong SQL Server Management Studio (SSMS). Kết nối
+   bằng tài khoản có quyền tạo cơ sở dữ liệu và đối tượng trong đó, rồi chạy
+   tập lệnh một lần. Tập lệnh tạo cơ sở dữ liệu OriERP nếu chưa có.
+
+   Có thể chạy bằng sqlcmd khi máy chủ đã có chứng chỉ hợp lệ:
+
+       sqlcmd -S TEN-MAY-CHU -E -N -b -i Database_OriERP.sql
+
+   Cấp quyền cho tài khoản hoặc nhóm Windows của cửa hàng. Thay tên ví dụ
+   dưới đây bằng tên thật và dùng tài khoản triển khai để chạy:
+
+       USE [master];
+       CREATE LOGIN [TENMIEN\NhomNhanVienOri] FROM WINDOWS;
+       GO
+       USE [OriERP];
+       CREATE USER [TENMIEN\NhomNhanVienOri] FOR LOGIN [TENMIEN\NhomNhanVienOri];
+       ALTER ROLE [OriERP_Operator] ADD MEMBER [TENMIEN\NhomNhanVienOri];
+       GO
+
+   Nếu đã có tài khoản đăng nhập hoặc người dùng tương ứng, bỏ qua lệnh tạo
+   đối tượng đó. Nhật ký hiển thị tài khoản kết nối SQL Server. Mỗi nhân viên
+   nên dùng tài khoản Windows riêng để xác định ai đã thực hiện thao tác.
+
+   Mã mẫu áo ORI gồm 4 chữ số và mã phiếu PT gồm 5 chữ số. Giới hạn tương ứng
+   là 9.999 và 99.999 số định danh. Thao tác ghi thất bại có thể làm nhảy số.
+   Mã áo ở màn hình nhập là mã dự kiến cho đến khi lưu. Cần đổi định dạng mã
+   trước khi sử dụng hết dải số.
+
+   Với cơ sở dữ liệu OriERP đã có từ bản trước, sao lưu trước khi nâng cấp.
+   Chạy lần lượt Update_OriERP.sql, Update_Operations.sql, Update_Voucher.sql
+   Update_CCCD.sql, Update_HopDong.sql, Update_Validation.sql,
+   Update_ChotQuy.sql và Update_MauAn.sql bằng sqlcmd -b -f 65001 hoặc SSMS. Với cơ sở dữ liệu
+   mới, bắt đầu bằng Database_OriERP.sql rồi chạy các bản cập nhật từ
+   Update_Operations.sql đến Update_MauAn.sql theo thứ tự trên.
+   Mở bản ứng dụng mới sau khi các tập lệnh hoàn tất.
+
+2. Cấu hình kết nối và thư mục ảnh
+
+   Mở App.config và sửa mục connectionStrings có tên OriERP. Tệp cấu hình
+   mẫu dùng xác thực Windows, mã hóa kết nối và kiểm tra chứng chỉ máy chủ.
+   Đặt Server theo tên máy chủ hoặc tên phiên bản SQL Server của cửa hàng.
+   Tên máy chủ phải khớp với chứng chỉ. Nếu ứng dụng đã được biên dịch, sửa
+   OriERP.exe.config trong cùng thư mục với OriERP.exe.
+
+   Mục DataRoot để trống sẽ dùng thư mục chứa chương trình. Có thể đặt một
+   đường dẫn tuyệt đối có quyền ghi, ví dụ D:\DuLieuOri. Nếu nhiều máy dùng
+   chung cơ sở dữ liệu, đặt cùng một đường dẫn mạng cho DataRoot trên mọi máy,
+   ví dụ \\MAY-CHU\DuLieuOri. Cấp quyền Windows cho nhóm nhân viên cần dùng.
+
+   Ảnh áo lưu trong Images\AoDai dưới tên ORI0001_<guid>.jpg. Ảnh căn cước
+   lưu dưới Images\CCCD. Mỗi ảnh mới có thư mục phiên bản riêng, với tên tệp
+   <CCCD>_front.jpg hoặc <CCCD>_back.jpg. Cơ sở dữ liệu chỉ lưu đường dẫn tương
+   đối. Sao lưu cơ sở dữ liệu cùng thư mục Images. Hạn chế quyền xem ảnh căn
+   cước, bản sao lưu và tệp hợp đồng PDF.
+
+   Ảnh cũ hoặc ảnh chưa được gắn vào bản ghi có thể còn trên đĩa sau khi thay
+   ảnh hoặc lưu thất bại. Khi dọn dẹp, đối chiếu đường dẫn với cơ sở dữ liệu
+   và chính sách lưu giữ dữ liệu của cửa hàng trước khi xóa.
+
+3. Biên dịch và chạy ứng dụng
+
+   Cài Visual Studio kèm thành phần phát triển ứng dụng .NET trên máy tính
+   và .NET Framework 4.8 Developer Pack. Mở OriERP.sln, chọn cấu hình Release
+   rồi biên dịch. Dự án tạo ứng dụng WinForms 64 bit. Kết quả mặc định nằm
+   trong bin\Release. Cấu hình OriERP.exe.config rồi mở OriERP.exe.
+
+4. Xuất hợp đồng PDF, đặt trước và chốt quỹ
+
+   Trong Áo đang thuê, chọn phiếu Đang thuê hoặc Đã đặt trước, bấm
+   In hợp đồng (PDF) để xem trong OriERP. Bấm Lưu PDF để chọn nơi lưu
+   hoặc In giấy để chọn máy in. Mẫu A4 ghi chi tiết trang phục, tiền thuê, cọc đã ghi
+   trên phiếu, điều khoản và chỗ ký. Giá trị đồ, tình trạng bàn giao,
+   ký cược thu riêng và thỏa thuận bổ sung điền theo từng giao dịch.
+
+   Khi tạo phiếu cho một ngày thuê tương lai, chọn Đặt trước theo lịch,
+   nhập thời gian và bấm Kiểm tra tồn theo lịch. Hệ thống giữ mã áo và cỡ
+   đến hạn trả cộng 24 giờ dự kiến giặt. Đến giờ hẹn, mở danh sách Đã đặt
+   trước và xác nhận giao áo. Áo chưa giặt xong hoặc chưa được khách trả
+   phải có mặt trong tồn khả dụng trước khi xác nhận giao.
+   
+   Khi nhận áo, nhập số lượng trả thường, mất hoặc hỏng theo từng dòng.
+   Ghi lý do và phí nếu mất hoặc hỏng. Áo trả thường chuyển sang giặt.
+   Áo mất hoặc hỏng giảm tổng kho cho thuê. Phiếu trả một phần vẫn đang
+   thuê. Chỉ xác nhận thu hoặc hoàn tiền khi quyết toán lần cuối.
+
+   Mở Tổng quan > Sổ thu/hoàn và doanh thu. Thực nhận bằng thu cọc cộng
+   thu thêm, trừ tiền hoàn và cộng chênh lệch điều chỉnh. Doanh thu phiếu
+   đã đóng xem ở báo cáo riêng. Giao dịch trước khi có sổ thu/hoàn chỉ có
+   dữ liệu doanh thu đã lưu trên phiếu.
+
+   Khi ghi nhầm tiền, chọn dòng giao dịch gốc rồi bấm Điều chỉnh giao dịch.
+   Nhập số tiền đúng và lý do. Sổ giữ dòng gốc và ghi chênh lệch vào ngày
+   điều chỉnh. Điều chỉnh cọc trên phiếu còn mở cập nhật số dư phải thu.
+   Xem các lần điều chỉnh trong Sổ thu/hoàn hoặc Lịch sử thay đổi.
+
+   Trong Danh mục áo dài, bấm Xem mẫu đã ẩn để tìm mẫu theo mã. Chọn
+   Khôi phục mẫu để đưa mẫu đã chọn trở về danh mục đang dùng.
+
+   Trong Thiết lập CTKM, chọn Tạo voucher. Đặt mã, tên, mức giảm, ngày bắt
+   đầu và ngày kết thúc. Có thể giới hạn số lượt hoặc đặt 0 để không giới hạn.
+   Trong Tạo phiếu thuê, nhập mã rồi bấm Áp dụng trước khi lưu. Mỗi phiếu
+   dùng một mã. Khoản giảm tính trên tiền thuê, trước cọc và phí phát sinh.
+   Tạm dừng voucher chỉ ngừng áp dụng cho phiếu mới. Hủy phiếu trả lại lượt
+   đã dùng. Khi đổi hạn trả, hệ thống tính lại tiền theo mức giảm của mã đã lưu.
+
+   Trong Tạo phiếu thuê, chọn Bắt buộc nhập CCCD nếu cần yêu cầu số CCCD
+   cho phiếu đó. Khi bỏ chọn, có thể để trống số CCCD và nhập họ tên.
+   Nếu nhập số hoặc muốn lưu ảnh căn cước, cần dùng số CCCD đủ 12 chữ số.
+5. Kiểm tra trước khi dùng với dữ liệu thật
+
+   - Tạo một mẫu có một áo cỡ S, chọn ảnh và nhập giá 80 nghìn.
+     Kiểm tra ảnh và mã áo hiện trong danh mục, giá hiển thị 80.000 VNĐ và chỉ
+     cỡ S có thể cho thuê.
+   - Tạo phiếu với dữ liệu khách thử và tiền cọc 100.000 VNĐ. Kiểm tra tiền
+     hoàn 20.000 VNĐ. Sau khi lưu, thử thuê chiếc áo đó từ máy khác và xác
+     nhận hệ thống từ chối khi hết số lượng khả dụng.
+   - Đổi hạn trả và xuất PDF hợp đồng. Mở PDF, kiểm tra ảnh hai mặt căn
+     cước, chi tiết, tiền cọc, tiền hoàn và số trang. Xem mục In / xuất
+     hợp đồng trong Lịch sử thay đổi.   - Trả áo sớm, nhập phí 25.000 VNĐ rồi xác nhận đã thanh toán và nhận lại áo.
+     Kiểm tra số tiền cần thu là 5.000 VNĐ, doanh thu tăng 105.000 VNĐ, nút xuất PDF
+     ẩn đi và áo tự chuyển sang danh sách đang giặt.
+     Đánh dấu giặt xong và kiểm tra áo trở lại danh sách có thể thuê.
+   - Hủy một phiếu thử khác. Kiểm tra số áo được trả về kho, doanh thu giữ
+     nguyên và thao tác được ghi vào lịch sử.
+
+   Doanh thu trên màn hình Tổng quan tính tiền thuê và phí phạt của phiếu
+   đã thanh toán và trả áo. Tiền cọc dùng riêng để tính khoản thu hoặc hoàn.
+   Lượt thuê tính theo số phiếu đang thuê hoặc đã hoàn tất có mẫu áo đó.
+
+6. Khôi phục thử
+
+   Sao lưu SQL Server và thư mục Images của cùng một thời điểm. Nên tạm
+   dừng nhập liệu khi chụp hai bản sao. Lưu bản sao có kiểm soát truy cập.
+
+   Khôi phục cơ sở dữ liệu với tên khác và MOVE các tệp dữ liệu, nhật ký
+   sang đường dẫn thử. Khôi phục thư mục Images vào một DataRoot thử,
+   rồi trỏ một bản OriERP thử tới hai vị trí đó. Mở phiếu, đối chiếu tồn,
+   dòng tiền và xuất lại PDF. Chỉ khôi phục đè dữ liệu vận hành khi đã có
+   quyết định của chủ tiệm và đã xác định đúng điểm khôi phục.
+
+   Kiem_Thu_Operations.sql kiểm tra các mốc giá, trả từng phần, tiền
+   thu/hoàn và giữ áo theo lịch. Chạy bằng sqlcmd -b -f 65001, tham số -d
+   trỏ tới cơ sở dữ liệu thử mới, trống, có tên bắt đầu bằng OriOpsCheck_.
